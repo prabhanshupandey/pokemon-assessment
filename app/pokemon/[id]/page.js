@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
+
 export default function PokemonDetail() {
   const { id } = useParams();
   const router = useRouter();
@@ -17,22 +18,18 @@ export default function PokemonDetail() {
       try {
         setLoading(true);
 
-        //  Pokémon API
         const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
         const d = await res.json();
         setData(d);
 
-        //  Type URL
         const typeUrl = d.types[0]?.type?.url;
 
         if (typeUrl) {
           const typeRes = await fetch(typeUrl);
           const typeJson = await typeRes.json();
 
-          //  Related Pokémon from type
           const related = typeJson.pokemon.slice(0, 5);
 
-          //  Fetch their moves
           const movesData = await Promise.all(
             related.map(async (p) => {
               const r = await fetch(p.pokemon.url);
@@ -41,17 +38,12 @@ export default function PokemonDetail() {
             })
           );
 
-          //  Flatten + clean
-          const flatMoves = movesData
-            .flat()
-            .map((m) => m.move.name);
-
+          const flatMoves = movesData.flat().map((m) => m.move.name);
           setTypeMoves(flatMoves);
         }
 
         setLoading(false);
-      } catch (err) {
-        console.error(err);
+      } catch {
         setLoading(false);
       }
     };
@@ -59,124 +51,120 @@ export default function PokemonDetail() {
     fetchData();
   }, [id]);
 
-  if (loading || !data)
+  if (loading || !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-lg animate-pulse">
+      <div className="h-screen w-screen flex items-center justify-center text-lg bg-black text-white">
         Loading...
       </div>
     );
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-200 to-gray-400 p-4">
+    <div className="h-screen w-screen flex flex-col bg-gradient-to-b from-gray-800 to-black text-white">
 
-      {/* BACK BUTTON */}
-      <button
-        onClick={() => router.back()}
-        className="mb-4 px-4 py-2 bg-black text-white rounded-lg shadow hover:bg-gray-800 transition"
-      >
-        ← Back
-      </button>
+      {/* HEADER */}
+      <div className="flex items-center justify-between px-4 py-3 bg-black/40 backdrop-blur-md">
+        <button
+          onClick={() => router.back()}
+          className="text-sm bg-white/20 px-3 py-1 rounded"
+        >
+          ← Back
+        </button>
 
-      {/* MAIN CARD */}
-      <div className="max-w-5xl mx-auto bg-white/30 backdrop-blur-xl rounded-2xl shadow-xl p-6">
+        <h1 className="capitalize font-bold">{data.name}</h1>
 
-        <div className="grid md:grid-cols-2 gap-6">
+        <div />
+      </div>
 
-          {/* LEFT */}
-          <div className="text-center md:text-left">
-          <Image
-  src={data.sprites.front_default}
-  alt={data.name}
-  width={120}
-  height={120}
-  className="mx-auto md:mx-0"
-/>
+      {/* TOP SECTION */}
+      <div className="flex flex-col items-center py-4">
 
-            <h1 className="text-2xl md:text-3xl font-bold capitalize mt-2">
-              {data.name}
-            </h1>
+        <Image
+          src={data.sprites.front_default}
+          alt={data.name}
+          width={120}
+          height={120}
+          className="w-24 h-24"
+        />
 
-            <div className="flex justify-center md:justify-start gap-4 mt-3 text-sm">
-              <p>Height: {data.height}</p>
-              <p>Weight: {data.weight}</p>
-            </div>
-
-            {/* TYPES */}
-            <div className="flex flex-wrap justify-center md:justify-start gap-2 mt-4">
-              {data.types.map((t) => (
-                <span
-                  key={t.type.name}
-                  className="px-3 py-1 bg-gray-800 text-white rounded-full text-xs capitalize"
-                >
-                  {t.type.name}
-                </span>
-              ))}
-            </div>
-
-            {/* STATS */}
-            <div className="mt-6">
-              <h2 className="font-bold mb-2">Stats</h2>
-
-              {data.stats.map((s) => (
-                <div key={s.stat.name} className="mb-2">
-                  <p className="text-xs capitalize">{s.stat.name}</p>
-
-                  <div className="bg-gray-200 h-2 rounded">
-                    <div
-                      className="bg-green-500 h-2 rounded transition-all duration-500"
-                      style={{ width: `${Math.min(s.base_stat, 100)}%` }}
-                    ></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* RIGHT */}
-          <div>
-
-            {/* TABS */}
-            <div className="flex flex-wrap gap-2 mb-4">
-              {["types", "moves", "games"].map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setTab(t)}
-                  className={`px-3 py-2 text-sm rounded-lg transition ${
-                    tab === t
-                      ? "bg-blue-500 text-white"
-                      : "bg-gray-300"
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-
-            {/* CONTENT */}
-            <div className="bg-white/40 rounded-xl p-4 max-h-[300px] overflow-auto text-sm">
-
-              {/* TYPES */}
-              {tab === "types" &&
-                data.types.map((t) => (
-                  <p key={t.type.name}>{t.type.name}</p>
-                ))}
-
-              {/*  MOVES (TYPE URL DERIVED) */}
-              {tab === "moves" &&
-                typeMoves.map((m, i) => (
-                  <p key={i}>{m}</p>
-                ))}
-
-              {/* GAMES */}
-              {tab === "games" &&
-                data.game_indices.map((g, i) => (
-                  <p key={i}>{g.version.name}</p>
-                ))}
-
-            </div>
-
-          </div>
+        <div className="flex gap-4 mt-2 text-sm opacity-80">
+          <span>Ht: {data.height}</span>
+          <span>Wt: {data.weight}</span>
         </div>
+
+        <div className="flex gap-2 mt-3">
+          {data.types.map((t) => (
+            <span
+              key={t.type.name}
+              className="px-3 py-1 bg-white/20 rounded-full text-xs capitalize"
+            >
+              {t.type.name}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* TABS */}
+      <div className="flex justify-around border-t border-white/20">
+        {["types", "moves", "games"].map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`flex-1 py-3 text-sm ${
+              tab === t
+                ? "bg-white text-black font-bold"
+                : "bg-transparent"
+            }`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+
+      {/* CONTENT */}
+      <div className="flex-1 overflow-y-auto p-4 text-sm">
+
+        {/* TYPES */}
+        {tab === "types" &&
+          data.types.map((t) => (
+            <p key={t.type.name} className="mb-2 capitalize">
+              {t.type.name}
+            </p>
+          ))}
+
+        {/* MOVES */}
+        {tab === "moves" &&
+          typeMoves.map((m, i) => (
+            <p key={i} className="mb-2 capitalize">
+              {m}
+            </p>
+          ))}
+
+        {/* GAMES */}
+        {tab === "games" &&
+          data.game_indices.map((g, i) => (
+            <p key={i} className="mb-2 capitalize">
+              {g.version.name}
+            </p>
+          ))}
+      </div>
+
+      {/* STATS (BOTTOM FIXED) */}
+      <div className="bg-black/60 p-4">
+        <h2 className="text-sm mb-2">Stats</h2>
+
+        {data.stats.map((s) => (
+          <div key={s.stat.name} className="mb-2">
+            <p className="text-xs capitalize">{s.stat.name}</p>
+
+            <div className="bg-gray-700 h-2 rounded">
+              <div
+                className="bg-green-400 h-2 rounded"
+                style={{ width: `${Math.min(s.base_stat, 100)}%` }}
+              />
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
